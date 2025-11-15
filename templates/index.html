@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Чат з обміном ключами Діффі-Хеллмана</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 900px;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .login-screen {
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+        }
+
+        .login-screen.hidden {
+            display: none;
+        }
+
+        .login-screen input {
+            width: 100%;
+            max-width: 300px;
+            padding: 15px;
+            font-size: 16px;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            outline: none;
+        }
+
+        .login-screen button {
+            padding: 15px 40px;
+            font-size: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .login-screen button:hover {
+            transform: scale(1.05);
+        }
+
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            display: none;
+        }
+
+        .chat-container.active {
+            display: flex;
+        }
+
+        .chat-header {
+            padding: 15px 20px;
+            background: #f5f5f5;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .user-info {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .status {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .status.connected {
+            color: #4caf50;
+        }
+
+        .chat-main {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .messages-area {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #fafafa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 12px 15px;
+            border-radius: 10px;
+            max-width: 70%;
+            word-wrap: break-word;
+        }
+
+        .message.system {
+            background: #e3f2fd;
+            color: #1976d2;
+            margin: 10px auto;
+            text-align: center;
+            max-width: 90%;
+            font-size: 13px;
+        }
+
+        .message.own {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin-left: auto;
+        }
+
+        .message.other {
+            background: white;
+            color: #333;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .message-header {
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .message-content {
+            font-size: 15px;
+            line-height: 1.4;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: #f9f9f9;
+            border-left: 1px solid #ddd;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .sidebar h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+
+        .users-list {
+            list-style: none;
+        }
+
+        .user-item {
+            padding: 10px;
+            margin-bottom: 8px;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .user-item:hover {
+            background: #e8e8e8;
+        }
+
+        .key-exchange-btn {
+            padding: 5px 10px;
+            font-size: 12px;
+            background: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .key-exchange-btn:hover {
+            background: #45a049;
+        }
+
+        .input-area {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #ddd;
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 12px 15px;
+            font-size: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            outline: none;
+        }
+
+        .input-area input:focus {
+            border-color: #667eea;
+        }
+
+        .input-area button {
+            padding: 12px 25px;
+            font-size: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .input-area button:hover {
+            transform: scale(1.05);
+        }
+
+        .key-status {
+            margin-top: 10px;
+            padding: 10px;
+            background: #fff3cd;
+            border-radius: 5px;
+            font-size: 12px;
+            color: #856404;
+        }
+
+        .key-status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 Чат з обміном ключами Діффі-Хеллмана</h1>
+            <p>Безпечний багатокористувацький чат</p>
+        </div>
+
+        <div class="login-screen" id="loginScreen">
+            <input type="text" id="usernameInput" placeholder="Введіть ваше ім'я" maxlength="20">
+            <button onclick="connectToChat()">Підключитися</button>
+        </div>
+
+        <div class="chat-container" id="chatContainer">
+            <div class="chat-header">
+                <div class="user-info">Користувач: <span id="currentUsername"></span></div>
+                <div class="status" id="status">Підключення...</div>
+            </div>
+
+            <div class="chat-main">
+                <div class="messages-area" id="messagesArea"></div>
+                
+                <div class="sidebar">
+                    <h3>👥 Користувачі</h3>
+                    <ul class="users-list" id="usersList"></ul>
+                    <div class="key-status" id="keyStatus" style="display: none;"></div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <input type="text" id="messageInput" placeholder="Введіть повідомлення..." onkeypress="handleKeyPress(event)">
+                <button onclick="sendMessage()">Відправити</button>
+                <button onclick="clearPrivateSelection()" id="clearPrivateBtn" style="display: none; padding: 12px 15px; font-size: 15px; background: #f44336; color: white; border: none; border-radius: 10px; cursor: pointer;">Публічно</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let socket;
+        let currentUsername = '';
+        let dh = null;
+        let sharedSecrets = {};
+
+        function connectToChat() {
+            const username = document.getElementById('usernameInput').value.trim();
+            if (!username) {
+                alert('Будь ласка, введіть ім\'я');
+                return;
+            }
+
+            currentUsername = username;
+            document.getElementById('currentUsername').textContent = username;
+
+            // Підключення до Socket.IO сервера
+            socket = io();
+
+            socket.on('connect', () => {
+                document.getElementById('status').textContent = 'Підключення...';
+                
+                // Приєднуємося до чату
+                socket.emit('join', { username: username });
+                
+                // Показуємо інтерфейс чату
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('chatContainer').classList.add('active');
+            });
+
+            socket.on('joined', (data) => {
+                document.getElementById('status').textContent = 'Підключено';
+                document.getElementById('status').classList.add('connected');
+                addSystemMessage(data.message);
+                // Ініціалізуємо Діффі-Хеллмана з параметрами сервера
+                initDiffieHellman(data.server_p, data.server_g);
+                document.getElementById('messageInput').focus();
+            });
+
+            socket.on('chat_message', (data) => {
+                const isOwn = data.username === currentUsername;
+                addMessage(data.username, data.message, isOwn);
+            });
+
+            socket.on('user_joined', (data) => {
+                addSystemMessage(data.message);
+            });
+
+            socket.on('user_left', (data) => {
+                addSystemMessage(data.message);
+            });
+
+            socket.on('user_list', (data) => {
+                updateUsersList(data.users);
+            });
+
+            socket.on('key_exchange', (data) => {
+                handleKeyExchange(data);
+            });
+
+            socket.on('key_exchange_sent', (data) => {
+                showKeyStatus(data.message, false);
+            });
+
+            socket.on('private_message', (data) => {
+                handlePrivateMessage(data);
+            });
+
+            socket.on('private_message_sent', (data) => {
+                showKeyStatus(data.message, false);
+            });
+
+            socket.on('disconnect', () => {
+                document.getElementById('status').textContent = 'Відключено';
+                document.getElementById('status').classList.remove('connected');
+            });
+        }
+
+        function initDiffieHellman(serverP, serverG) {
+            // Ініціалізуємо Діффі-Хеллмана з параметрами сервера
+            dh = {
+                p: BigInt(serverP),
+                g: BigInt(serverG),
+                privateKey: null,
+                publicKey: null
+            };
+
+            // Генеруємо приватний ключ (випадкове число)
+            const maxPrivateKey = dh.p - 1n;
+            const randomBytes = new Uint8Array(32);
+            crypto.getRandomValues(randomBytes);
+            let randomBigInt = 0n;
+            for (let i = 0; i < randomBytes.length; i++) {
+                randomBigInt = (randomBigInt << 8n) | BigInt(randomBytes[i]);
+            }
+            dh.privateKey = (randomBigInt % maxPrivateKey) + 1n;
+            
+            // Обчислюємо публічний ключ: g^privateKey mod p
+            dh.publicKey = modPow(dh.g, dh.privateKey, dh.p);
+        }
+
+        function modPow(base, exp, mod) {
+            // Проста реалізація модульного піднесення до степеня
+            let result = 1n;
+            base = base % mod;
+            while (exp > 0n) {
+                if (exp % 2n === 1n) {
+                    result = (result * base) % mod;
+                }
+                exp = exp >> 1n;
+                base = (base * base) % mod;
+            }
+            return result;
+        }
+
+        function exchangeKeyWithUser(targetUsername) {
+            if (!dh || !dh.publicKey) {
+                alert('Діффі-Хеллман не ініціалізовано');
+                return;
+            }
+
+            socket.emit('key_exchange_request', {
+                from_username: currentUsername,
+                to_username: targetUsername,
+                public_key: dh.publicKey.toString()
+            });
+
+            showKeyStatus(`Запит на обмін ключами відправлено до ${targetUsername}`, false);
+        }
+
+        function handleKeyExchange(data) {
+            const fromUsername = data.from_username;
+            const otherPublicKey = BigInt(data.public_key);
+
+            // Обчислюємо спільний секрет
+            const sharedSecret = modPow(otherPublicKey, dh.privateKey, dh.p);
+            const sharedSecretStr = sharedSecret.toString();
+            sharedSecrets[fromUsername] = sharedSecretStr;
+
+            // Конвертуємо спільний секрет в байти для шифрування
+            const sharedSecretBytes = sharedSecretToBytes(sharedSecretStr);
+            sharedSecrets[fromUsername + '_bytes'] = sharedSecretBytes;
+
+            // Відправляємо спільний секрет на сервер
+            socket.emit('shared_secret_established', {
+                other_username: fromUsername,
+                shared_secret: sharedSecretBytesToHex(sharedSecretBytes)
+            });
+
+            showKeyStatus(`✓ Спільний секрет з ${fromUsername} встановлено! Тепер можна відправляти приватні повідомлення.`, true);
+        }
+
+        function sharedSecretToBytes(secretStr) {
+            // Конвертуємо BigInt в байти
+            const hex = secretStr.toString(16);
+            const paddedHex = hex.length % 2 === 0 ? hex : '0' + hex;
+            return new Uint8Array(paddedHex.match(/.{1,2}/g).map(byte => parseInt(byte, 16)));
+        }
+
+        function sharedSecretBytesToHex(bytes) {
+            return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function handlePrivateMessage(data) {
+            const fromUsername = data.from_username;
+            const encryptedHex = data.encrypted_message;
+            
+            if (!sharedSecrets[fromUsername + '_bytes']) {
+                addSystemMessage(`⚠️ Не вдалося дешифрувати повідомлення від ${fromUsername} - спільний секрет не встановлено`);
+                return;
+            }
+
+            try {
+                const decrypted = await decryptAES(encryptedHex, sharedSecrets[fromUsername + '_bytes']);
+                addMessage(fromUsername, decrypted, false, true); // true = приватне повідомлення
+            } catch (e) {
+                addSystemMessage(`⚠️ Помилка дешифрування повідомлення від ${fromUsername}`);
+            }
+        }
+
+        async function encryptAES(message, keyBytes) {
+            // Використовуємо Web Crypto API для шифрування
+            const key = await crypto.subtle.importKey(
+                'raw',
+                await crypto.subtle.digest('SHA-256', keyBytes),
+                { name: 'AES-CBC', length: 256 },
+                false,
+                ['encrypt']
+            );
+
+            const iv = crypto.getRandomValues(new Uint8Array(16));
+            const encoder = new TextEncoder();
+            const data = encoder.encode(message);
+            
+            const encrypted = await crypto.subtle.encrypt(
+                { name: 'AES-CBC', iv: iv },
+                key,
+                data
+            );
+
+            // Об'єднуємо IV та зашифровані дані
+            const result = new Uint8Array(iv.length + encrypted.byteLength);
+            result.set(iv, 0);
+            result.set(new Uint8Array(encrypted), iv.length);
+            
+            return Array.from(result).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function decryptAES(encryptedHex, keyBytes) {
+            const encrypted = new Uint8Array(encryptedHex.match(/.{1,2}/g).map(byte => parseInt(byte, 16)));
+            
+            const key = await crypto.subtle.importKey(
+                'raw',
+                await crypto.subtle.digest('SHA-256', keyBytes),
+                { name: 'AES-CBC', length: 256 },
+                false,
+                ['decrypt']
+            );
+
+            const iv = encrypted.slice(0, 16);
+            const ciphertext = encrypted.slice(16);
+
+            const decrypted = await crypto.subtle.decrypt(
+                { name: 'AES-CBC', iv: iv },
+                key,
+                ciphertext
+            );
+
+            const decoder = new TextDecoder();
+            return decoder.decode(decrypted);
+        }
+
+        function showKeyStatus(message, isSuccess) {
+            const keyStatus = document.getElementById('keyStatus');
+            keyStatus.textContent = message;
+            keyStatus.style.display = 'block';
+            if (isSuccess) {
+                keyStatus.classList.add('success');
+            } else {
+                keyStatus.classList.remove('success');
+            }
+
+            setTimeout(() => {
+                keyStatus.style.display = 'none';
+            }, 5000);
+        }
+
+        let selectedPrivateUser = null;
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+
+            // Якщо вибрано приватного користувача і встановлено спільний секрет
+            if (selectedPrivateUser && sharedSecrets[selectedPrivateUser + '_bytes']) {
+                // Відправляємо приватне зашифроване повідомлення
+                encryptAES(message, sharedSecrets[selectedPrivateUser + '_bytes']).then(encrypted => {
+                    socket.emit('chat_message', {
+                        username: currentUsername,
+                        message: encrypted,
+                        target_username: selectedPrivateUser
+                    });
+                    addMessage(currentUsername, message, true, true); // Показуємо відправлене повідомлення
+                }).catch(e => {
+                    alert('Помилка шифрування повідомлення');
+                });
+            } else {
+                // Публічне повідомлення
+                socket.emit('chat_message', {
+                    username: currentUsername,
+                    message: message
+                });
+            }
+
+            input.value = '';
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function addMessage(username, message, isOwn, isPrivate = false) {
+            const messagesArea = document.getElementById('messagesArea');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isOwn ? 'own' : 'other'}`;
+            if (isPrivate) {
+                messageDiv.style.borderLeft = '3px solid #4caf50';
+                messageDiv.style.background = isOwn ? 'linear-gradient(135deg, #4caf50 0%, #45a049 100%)' : '#e8f5e9';
+            }
+            
+            const privateLabel = isPrivate ? '<span style="font-size: 10px; opacity: 0.8;">🔒 Приватне</span>' : '';
+            messageDiv.innerHTML = `
+                <div class="message-header">${username} ${privateLabel}</div>
+                <div class="message-content">${escapeHtml(message)}</div>
+            `;
+            
+            messagesArea.appendChild(messageDiv);
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+        }
+
+        function addSystemMessage(message) {
+            const messagesArea = document.getElementById('messagesArea');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message system';
+            messageDiv.textContent = message;
+            
+            messagesArea.appendChild(messageDiv);
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function updateUsersList(users) {
+            const usersList = document.getElementById('usersList');
+            usersList.innerHTML = '';
+            
+            const otherUsers = users.filter(username => username !== currentUsername);
+            
+            if (otherUsers.length === 0) {
+                const li = document.createElement('li');
+                li.textContent = 'Немає інших користувачів';
+                li.style.padding = '10px';
+                li.style.color = '#666';
+                li.style.fontStyle = 'italic';
+                usersList.appendChild(li);
+                return;
+            }
+            
+            otherUsers.forEach(username => {
+                const li = document.createElement('li');
+                li.className = 'user-item';
+                const hasSharedSecret = sharedSecrets[username + '_bytes'] !== undefined;
+                const secretStatus = hasSharedSecret ? '🔒' : '🔓';
+                li.innerHTML = `
+                    <span>${secretStatus} ${escapeHtml(username)}</span>
+                    <div>
+                        ${hasSharedSecret ? 
+                            `<button class="key-exchange-btn" onclick="selectPrivateUser('${escapeHtml(username)}')" style="background: #2196F3; margin-right: 5px;">
+                                💬 Приватно
+                            </button>` : ''
+                        }
+                        <button class="key-exchange-btn" onclick="exchangeKeyWithUser('${escapeHtml(username)}')">
+                            🔑 ${hasSharedSecret ? 'Оновити ключ' : 'Обмінятися ключем'}
+                        </button>
+                    </div>
+                `;
+                usersList.appendChild(li);
+            });
+        }
+
+        function selectPrivateUser(username) {
+            selectedPrivateUser = username;
+            const input = document.getElementById('messageInput');
+            input.placeholder = `Приватне повідомлення для ${username}...`;
+            input.style.borderColor = '#4caf50';
+            document.getElementById('clearPrivateBtn').style.display = 'block';
+            showKeyStatus(`Вибрано приватний чат з ${username}`, true);
+        }
+
+        function clearPrivateSelection() {
+            selectedPrivateUser = null;
+            const input = document.getElementById('messageInput');
+            input.placeholder = 'Введіть повідомлення...';
+            input.style.borderColor = '#ddd';
+            document.getElementById('clearPrivateBtn').style.display = 'none';
+            showKeyStatus('Режим публічного чату', false);
+        }
+    </script>
+</body>
+</html>
+
