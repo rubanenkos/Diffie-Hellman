@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Чат з обміном ключами Діффі-Хеллмана</title>
+    <title>Чорно-білий чат</title>
     <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
     <style>
         * {
@@ -14,7 +14,7 @@
 
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #000000;
             height: 100vh;
             display: flex;
             justify-content: center;
@@ -23,11 +23,11 @@
         }
 
         .container {
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            background: #ffffff;
+            border-radius: 0;
+            box-shadow: none;
             width: 100%;
-            max-width: 900px;
+            max-width: 1200px;
             height: 90vh;
             display: flex;
             flex-direction: column;
@@ -35,20 +35,19 @@
         }
 
         .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
+            background: #000000;
+            color: #ffffff;
             padding: 20px;
             text-align: center;
         }
 
         .header h1 {
             font-size: 24px;
-            margin-bottom: 5px;
+            margin-bottom: 0;
         }
 
         .header p {
-            font-size: 14px;
-            opacity: 0.9;
+            display: none;
         }
 
         .login-screen {
@@ -69,25 +68,27 @@
             max-width: 300px;
             padding: 15px;
             font-size: 16px;
-            border: 2px solid #667eea;
-            border-radius: 10px;
+            border: 2px solid #333333;
+            border-radius: 0;
             margin-bottom: 20px;
             outline: none;
+            background: #ffffff;
+            color: #000000;
         }
 
         .login-screen button {
             padding: 15px 40px;
             font-size: 16px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
+            background: #333333;
+            color: #ffffff;
             border: none;
-            border-radius: 10px;
+            border-radius: 0;
             cursor: pointer;
-            transition: transform 0.2s;
+            transition: background 0.2s;
         }
 
         .login-screen button:hover {
-            transform: scale(1.05);
+            background: #555555;
         }
 
         .chat-container {
@@ -103,8 +104,8 @@
 
         .chat-header {
             padding: 15px 20px;
-            background: #f5f5f5;
-            border-bottom: 1px solid #ddd;
+            background: #ffffff;
+            border-bottom: 1px solid #000000;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -112,58 +113,69 @@
 
         .user-info {
             font-weight: bold;
-            color: #667eea;
+            color: #000000;
         }
 
         .status {
             font-size: 12px;
-            color: #666;
+            color: #666666;
         }
 
         .status.connected {
-            color: #4caf50;
+            color: #000000;
         }
 
         .chat-main {
             flex: 1;
             display: flex;
             overflow: hidden;
+            flex-direction: row;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: #ffffff;
+            border-right: 1px solid #000000;
+            padding: 20px;
+            overflow-y: auto;
         }
 
         .messages-area {
             flex: 1;
             padding: 20px;
             overflow-y: auto;
-            background: #fafafa;
+            background: #ffffff;
         }
 
         .message {
             margin-bottom: 15px;
             padding: 12px 15px;
-            border-radius: 10px;
+            border-radius: 0;
             max-width: 70%;
             word-wrap: break-word;
         }
 
         .message.system {
-            background: #e3f2fd;
-            color: #1976d2;
+            background: #f5f5f5;
+            color: #000000;
             margin: 10px auto;
             text-align: center;
             max-width: 90%;
             font-size: 13px;
+            border: 1px solid #000000;
         }
 
         .message.own {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
+            background: #000000;
+            color: #ffffff;
             margin-left: auto;
+            border: 1px solid #000000;
         }
 
         .message.other {
-            background: white;
-            color: #333;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            background: #ffffff;
+            color: #000000;
+            border: 1px solid #000000;
         }
 
         .message-header {
@@ -177,18 +189,11 @@
             line-height: 1.4;
         }
 
-        .sidebar {
-            width: 250px;
-            background: #f9f9f9;
-            border-left: 1px solid #ddd;
-            padding: 20px;
-            overflow-y: auto;
-        }
-
         .sidebar h3 {
             font-size: 16px;
             margin-bottom: 15px;
-            color: #667eea;
+            color: #000000;
+            font-weight: normal;
         }
 
         .users-list {
@@ -198,8 +203,8 @@
         .user-item {
             padding: 10px;
             margin-bottom: 8px;
-            background: white;
-            border-radius: 8px;
+            background: #ffffff;
+            border: 1px solid #000000;
             cursor: pointer;
             transition: background 0.2s;
             display: flex;
@@ -208,27 +213,27 @@
         }
 
         .user-item:hover {
-            background: #e8e8e8;
+            background: #f5f5f5;
         }
 
         .key-exchange-btn {
             padding: 5px 10px;
             font-size: 12px;
-            background: #4caf50;
-            color: white;
+            background: #333333;
+            color: #ffffff;
             border: none;
-            border-radius: 5px;
             cursor: pointer;
+            margin-left: 5px;
         }
 
         .key-exchange-btn:hover {
-            background: #45a049;
+            background: #555555;
         }
 
         .input-area {
             padding: 20px;
-            background: white;
-            border-top: 1px solid #ddd;
+            background: #ffffff;
+            border-top: 1px solid #000000;
             display: flex;
             gap: 10px;
         }
@@ -237,50 +242,52 @@
             flex: 1;
             padding: 12px 15px;
             font-size: 15px;
-            border: 2px solid #ddd;
-            border-radius: 10px;
+            border: 1px solid #000000;
+            border-radius: 0;
             outline: none;
+            background: #ffffff;
+            color: #000000;
         }
 
         .input-area input:focus {
-            border-color: #667eea;
+            border-color: #000000;
         }
 
         .input-area button {
             padding: 12px 25px;
             font-size: 15px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            border-radius: 10px;
+            background: #333333;
+            color: #ffffff;
+            border: 1px solid #000000;
+            border-radius: 0;
             cursor: pointer;
-            transition: transform 0.2s;
+            transition: background 0.2s;
         }
 
         .input-area button:hover {
-            transform: scale(1.05);
+            background: #555555;
         }
 
         .key-status {
             margin-top: 10px;
             padding: 10px;
-            background: #fff3cd;
-            border-radius: 5px;
+            background: #f5f5f5;
+            border: 1px solid #000000;
             font-size: 12px;
-            color: #856404;
+            color: #000000;
         }
 
         .key-status.success {
-            background: #d4edda;
-            color: #155724;
+            background: #ffffff;
+            color: #000000;
+            border: 1px solid #000000;
         }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <h1>🔐 Чат з обміном ключами Діффі-Хеллмана</h1>
-            <p>Безпечний багатокористувацький чат</p>
+            <h1>Чорно-білий чат</h1>
         </div>
 
         <div class="login-screen" id="loginScreen">
@@ -295,19 +302,19 @@
             </div>
 
             <div class="chat-main">
-                <div class="messages-area" id="messagesArea"></div>
-                
                 <div class="sidebar">
-                    <h3>👥 Користувачі</h3>
+                    <h3>Користувачі</h3>
                     <ul class="users-list" id="usersList"></ul>
                     <div class="key-status" id="keyStatus" style="display: none;"></div>
                 </div>
+                
+                <div class="messages-area" id="messagesArea"></div>
             </div>
 
             <div class="input-area">
                 <input type="text" id="messageInput" placeholder="Введіть повідомлення..." onkeypress="handleKeyPress(event)">
                 <button onclick="sendMessage()">Відправити</button>
-                <button onclick="clearPrivateSelection()" id="clearPrivateBtn" style="display: none; padding: 12px 15px; font-size: 15px; background: #f44336; color: white; border: none; border-radius: 10px; cursor: pointer;">Публічно</button>
+                <button onclick="clearPrivateSelection()" id="clearPrivateBtn" style="display: none; padding: 12px 15px; font-size: 15px; background: #333333; color: #ffffff; border: 1px solid #000000; border-radius: 0; cursor: pointer;">Публічно</button>
             </div>
         </div>
     </div>
@@ -365,6 +372,7 @@
             });
 
             socket.on('user_list', (data) => {
+                currentUsersList = data.users; // Зберігаємо список користувачів
                 updateUsersList(data.users);
             });
 
@@ -442,9 +450,22 @@
             showKeyStatus(`Запит на обмін ключами відправлено до ${targetUsername}`, false);
         }
 
+        let currentUsersList = []; // Зберігаємо поточний список користувачів
+
+        let keyExchangeInProgress = {}; // Трекаємо, чи вже відбувається обмін ключами
+
         function handleKeyExchange(data) {
             const fromUsername = data.from_username;
             const otherPublicKey = BigInt(data.public_key);
+
+            // Перевіряємо, чи вже не встановлено спільний секрет
+            if (sharedSecrets[fromUsername + '_bytes']) {
+                // Спільний секрет вже встановлено, просто оновлюємо список
+                if (currentUsersList.length > 0) {
+                    updateUsersList(currentUsersList);
+                }
+                return;
+            }
 
             // Обчислюємо спільний секрет
             const sharedSecret = modPow(otherPublicKey, dh.privateKey, dh.p);
@@ -461,7 +482,27 @@
                 shared_secret: sharedSecretBytesToHex(sharedSecretBytes)
             });
 
-            showKeyStatus(`✓ Спільний секрет з ${fromUsername} встановлено! Тепер можна відправляти приватні повідомлення.`, true);
+            // Автоматично відправляємо свій публічний ключ назад, щоб інший користувач також міг обчислити спільний секрет
+            // Але тільки якщо ми ще не відправляли його (щоб уникнути циклу)
+            if (!keyExchangeInProgress[fromUsername]) {
+                keyExchangeInProgress[fromUsername] = true;
+                socket.emit('key_exchange_request', {
+                    from_username: currentUsername,
+                    to_username: fromUsername,
+                    public_key: dh.publicKey.toString()
+                });
+                // Скидаємо прапорець через невеликий час
+                setTimeout(() => {
+                    keyExchangeInProgress[fromUsername] = false;
+                }, 1000);
+            }
+
+            showKeyStatus(`Спільний секрет з ${fromUsername} встановлено! Тепер можна відправляти приватні повідомлення.`, true);
+            
+            // Оновлюємо список користувачів, щоб показати кнопку "Приватно"
+            if (currentUsersList.length > 0) {
+                updateUsersList(currentUsersList);
+            }
         }
 
         function sharedSecretToBytes(secretStr) {
@@ -480,7 +521,7 @@
             const encryptedHex = data.encrypted_message;
             
             if (!sharedSecrets[fromUsername + '_bytes']) {
-                addSystemMessage(`⚠️ Не вдалося дешифрувати повідомлення від ${fromUsername} - спільний секрет не встановлено`);
+                addSystemMessage(`Не вдалося дешифрувати повідомлення від ${fromUsername} - спільний секрет не встановлено`);
                 return;
             }
 
@@ -488,7 +529,7 @@
                 const decrypted = await decryptAES(encryptedHex, sharedSecrets[fromUsername + '_bytes']);
                 addMessage(fromUsername, decrypted, false, true); // true = приватне повідомлення
             } catch (e) {
-                addSystemMessage(`⚠️ Помилка дешифрування повідомлення від ${fromUsername}`);
+                addSystemMessage(`Помилка дешифрування повідомлення від ${fromUsername}`);
             }
         }
 
@@ -602,11 +643,14 @@
             const messageDiv = document.createElement('div');
             messageDiv.className = `message ${isOwn ? 'own' : 'other'}`;
             if (isPrivate) {
-                messageDiv.style.borderLeft = '3px solid #4caf50';
-                messageDiv.style.background = isOwn ? 'linear-gradient(135deg, #4caf50 0%, #45a049 100%)' : '#e8f5e9';
+                messageDiv.style.borderLeft = '3px solid #000000';
+                messageDiv.style.background = isOwn ? '#000000' : '#f5f5f5';
+                if (isOwn) {
+                    messageDiv.style.color = '#ffffff';
+                }
             }
             
-            const privateLabel = isPrivate ? '<span style="font-size: 10px; opacity: 0.8;">🔒 Приватне</span>' : '';
+            const privateLabel = isPrivate ? '<span style="font-size: 10px; opacity: 0.8;">Приватне</span>' : '';
             messageDiv.innerHTML = `
                 <div class="message-header">${username} ${privateLabel}</div>
                 <div class="message-content">${escapeHtml(message)}</div>
@@ -652,17 +696,17 @@
                 const li = document.createElement('li');
                 li.className = 'user-item';
                 const hasSharedSecret = sharedSecrets[username + '_bytes'] !== undefined;
-                const secretStatus = hasSharedSecret ? '🔒' : '🔓';
+                const secretStatus = hasSharedSecret ? '[Захищено]' : '';
                 li.innerHTML = `
-                    <span>${secretStatus} ${escapeHtml(username)}</span>
+                    <span>${escapeHtml(username)} ${secretStatus}</span>
                     <div>
                         ${hasSharedSecret ? 
-                            `<button class="key-exchange-btn" onclick="selectPrivateUser('${escapeHtml(username)}')" style="background: #2196F3; margin-right: 5px;">
-                                💬 Приватно
+                            `<button class="key-exchange-btn" onclick="selectPrivateUser('${escapeHtml(username)}')" style="background: #333333; margin-right: 5px;">
+                                Приватно
                             </button>` : ''
                         }
                         <button class="key-exchange-btn" onclick="exchangeKeyWithUser('${escapeHtml(username)}')">
-                            🔑 ${hasSharedSecret ? 'Оновити ключ' : 'Обмінятися ключем'}
+                            ${hasSharedSecret ? 'Оновити ключ' : 'Обмінятися ключем'}
                         </button>
                     </div>
                 `;
